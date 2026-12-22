@@ -108,6 +108,11 @@ input,select{width:100%}
 .seg button[aria-pressed="true"].b{background:#0E7C86;border-color:#0E7C86;color:#fff}
 .rm+h2{margin-top:16px}
 .slip{margin-bottom:12px}
+.rawbox{margin-top:6px}
+.rawbox summary{font-size:13px;color:var(--muted);cursor:pointer}
+.rawbox pre{white-space:pre-wrap;font-size:12px;color:var(--muted);max-height:160px;overflow:auto;margin:6px 0 0}
+.fold>summary{font-size:16px;font-weight:600;cursor:pointer;min-height:36px;display:flex;align-items:center}
+.fold+h2{margin-top:16px}
 .slipbtn{width:100%;min-height:44px;border:1px dashed var(--line);background:var(--bg);color:var(--ink);border-radius:10px;font:inherit;font-weight:600;cursor:pointer}
 .bk.bf{margin-top:10px}
 .bk{margin-top:14px;border-top:1px solid var(--line);padding-top:8px;font-size:14px}
@@ -181,7 +186,7 @@ input,select{width:100%}
 
   <section class="card">
     <h2>เพิ่มรายการ</h2>
-    <div class="slip"><button type="button" id="slipBtn" class="slipbtn"></button><input type="file" id="slipFile" accept="image/*" hidden><p class="rm" id="slipMsg"></p></div>
+    <div class="slip"><button type="button" id="slipBtn" class="slipbtn"></button><input type="file" id="slipFile" accept="image/*" hidden><p class="rm" id="slipMsg"></p><details id="slipDet" class="rawbox" hidden><summary id="slipSum"></summary><pre id="slipTxt"></pre></details></div>
     <div class="seg" role="group" aria-label="ประเภทรายการ">
       <button type="button" class="e" id="tE" aria-pressed="true">รายจ่าย</button>
       <button type="button" class="i" id="tI" aria-pressed="false">รายรับ</button>
@@ -222,7 +227,7 @@ function monY(){return MONTHS[M]+' '+yn(Y)}
 function dayTxt(d,m){return d+' '+MONTHS[m]}
 var CODES=['THB','USD','EUR','CNY','JPY','KRW','HKD','SGD','AUD','MYR','INR','MOP','VND'];
 var CURN={th:{THB:'บาทไทย',USD:'ดอลลาร์สหรัฐ',CNY:'หยวนจีน',JPY:'เยนญี่ปุ่น',KRW:'วอนเกาหลี',HKD:'ดอลลาร์ฮ่องกง',SGD:'ดอลลาร์สิงคโปร์',EUR:'ยูโร',VND:'ดองเวียดนาม',MOP:'ปาตากามาเก๊า',AUD:'ดอลลาร์ออสเตรเลีย',MYR:'ริงกิตมาเลเซีย',INR:'รูปีอินเดีย'},en:{THB:'Thai baht',USD:'US dollar',CNY:'Chinese yuan',JPY:'Japanese yen',KRW:'Korean won',HKD:'Hong Kong dollar',SGD:'Singapore dollar',EUR:'Euro',VND:'Vietnamese dong',MOP:'Macanese pataca',AUD:'Australian dollar',MYR:'Malaysian ringgit',INR:'Indian rupee'}};
-var XD={th:{cur:'สกุลเงิน',conv:'ยอดทั้งหมดแปลงเป็นบาทตามอัตราแลกเปลี่ยนของวันที่บันทึก',rate:'อัตราแลกเปลี่ยน (บาท ต่อ 1 {c})',loading:'กำลังดึงอัตราแลกเปลี่ยน...',ok:'อัตราของวันที่ {d} (แก้ไขได้)',fail:'ดึงอัตราอัตโนมัติไม่ได้ กรุณากรอกอัตราเอง',need:'กรุณากรอกอัตราแลกเปลี่ยน',theme:'สลับธีมมืด/สว่าง',edit:'แก้ไข',editT:'แก้ไขรายการ',saveE:'บันทึกการแก้ไข',cancel:'ยกเลิก',hint:'ปัดรายการไปทางซ้ายเพื่อแก้ไขหรือลบ',payc:'ชำระบัตร',payby:'จ่ายด้วย',cash:'เงินสด / โอน',card:'บัตรเครดิต','true':'คงเหลือจริง (รวมบัตรเครดิต)',cashleft:'เงินสดคงเหลือ (รายรับ − จ่ายเงินสด − ชำระบัตร)',unpaid:'หัก ใช้บัตรเดือนนี้ที่ยังไม่ชำระ',cdebt:'ยอดค้างบัตรสะสม ณ สิ้นเดือน',whichcard:'บัตรใบไหน',newcard:'ชื่อบัตรใหม่ เช่น KBank',addcard:'+ เพิ่มบัตรใหม่',card0:'ไม่ระบุบัตร',cardsT:'ยอดค้างชำระบัตรเครดิต แยกตามเดือนที่รูด',cardsN:'ยอดชำระนับตามเดือนที่บันทึกการชำระ แต่ละเดือนแสดงแยกกัน ไม่รวมเป็นก้อนเดียว',ccol:'บัตร',cuse:'ใช้เดือนนี้',cpay:'ชำระเดือนนี้',cowe:'ค้างชำระ',ctot:'รวม',billc:'บิลบัตร',slipBtn:'สแกนสลิป (เลือกรูป / ถ่ายรูป)',slipRead:'กำลังอ่านสลิป',slipLoad:'กำลังโหลดตัวอ่านข้อความ (ครั้งแรกอาจใช้เวลาสักครู่)...',slipOk:'อ่านสลิปแล้ว กรุณาตรวจสอบข้อมูลก่อนกดบันทึก',slipNoAmt:'อ่านจำนวนเงินจากสลิปไม่เจอ กรุณากรอกเอง',slipFail:'อ่านสลิปอัตโนมัติไม่ได้ (ต้องออนไลน์ และใช้ได้เฉพาะเวอร์ชันที่เปิดจากเว็บของคุณเอง) กรุณากรอกเอง',slipTo:'โอนให้ ',bpre:'ใช้บัตรก่อนวันบิล',bdiff:'ส่วนต่าง',tbal:'คงเหลือจริง (รายรับ − รายจ่ายทั้งหมด)',tbill:'− ยอดบิลบัตรเดือนนี้',tpre:'+ ใช้บัตรก่อนวันบิลออก 1 วัน (อยู่ในบิลแล้ว)',tfinal:'คงเหลือจริงรวมบัตรเครดิต',billsT:'บิลบัตรเครดิต (บันทึกไว้ดูอย่างเดียว)',billamt:'ยอดบิล',billsN:'ยอดบิลนี้ไม่นับเป็นรายรับหรือรายจ่าย ใช้ดูเทียบกับยอดที่รูดบัตรเท่านั้น',cmon:'เดือนที่รูดบัตร',older:'ยังมีบิลรอบก่อนหน้าค้างอีก {n} รอบ (ดูในตารางยอดค้างแยกตามเดือนที่รูด)',cchg:'ยอดรูด',cpd:'ชำระแล้ว',cbf:'ยกยอดมา',cfwd:'ยอดบัตรยกมาจากเดือนก่อน',cplus:'+ ใช้บัตรเดือนนี้',cminus:'− ชำระบัตรเดือนนี้',tall:'ทั้งหมด',allcards:'ทุกบัตร',lscash:'จ่ายเงินสด / โอน',billT:'ยอดค้างบิลล่าสุด / วันครบกำหนดชำระ',billN:'ใช้เฉพาะยอดบัตรของรอบบิลล่าสุดของแต่ละบัตร ถือว่ายอดที่บันทึกคือยอดค้างล่าสุดอยู่แล้ว จึงไม่รวมสะสมจากรอบเก่า และหักด้วยการชำระที่บันทึกหลังรายการล่าสุดนั้น ตั้งวันตัดรอบและวันครบกำหนดของแต่ละบัตรเพื่อให้คำนวณวันครบกำหนดได้',cfgT:'ตั้งค่ารอบบิลแต่ละบัตร',cfgS:'ตัดรอบวันที่',cfgD:'ครบกำหนดวันที่',bSt:'ตัดรอบ',bDue:'ครบกำหนด',bAmt:'ค้างชำระ',bStat:'สถานะ',sUnb:'ยังไม่ออกบิล',sBill:'ออกบิลแล้ว',sOver:'เกินกำหนด',sToday:'ครบกำหนดวันนี้',sSoon:'อีก {n} วัน',sOk:'รอชำระ',nextDue:'ครบกำหนดถัดไป',overdueT:'เกินกำหนดแล้ว',noOwe:'ไม่มียอดค้างชำระ',needName:'ระบุชื่อบัตรเพื่อตั้งค่ารอบบิล'},en:{cur:'Currency',conv:'All totals are converted to Thai baht at the exchange rate of each entry date',rate:'Exchange rate (THB per 1 {c})',loading:'Fetching exchange rate...',ok:'Rate on {d} (editable)',fail:'Could not fetch the rate. Please enter it manually.',need:'Please enter the exchange rate',theme:'Switch dark / light theme',edit:'Edit',editT:'Edit entry',saveE:'Save changes',cancel:'Cancel',hint:'Swipe an entry left to edit or delete',payc:'Pay card',payby:'Paid by',cash:'Cash / transfer',card:'Credit card','true':'True balance (incl. credit card)',cashleft:'Cash left (income − cash spending − card payments)',unpaid:'Less: card spending not yet paid this month',cdebt:'Card balance owed at month end',whichcard:'Which card',newcard:'New card name, e.g. KBank',addcard:'+ Add new card',card0:'Unspecified card',cardsT:'Credit card balance owed, by month charged',cardsN:'Payments are counted in the month they were recorded. Each month is shown separately.',ccol:'Card',cuse:'Spent this month',cpay:'Paid this month',cowe:'Owed',ctot:'Total',billc:'Card bill',slipBtn:'Scan slip (choose photo / take photo)',slipRead:'Reading slip',slipLoad:'Loading text reader (may take a moment the first time)...',slipOk:'Slip read. Please check the details before saving.',slipNoAmt:'Could not find the amount on the slip. Please enter it manually.',slipFail:'Could not read the slip automatically (needs internet, and only works on the version opened from your own website). Please enter it manually.',slipTo:'Transfer to ',bpre:'Card spending before bill',bdiff:'Difference',tbal:'True balance (income − all expenses)',tbill:'− Card bill this month',tpre:'+ Card spending up to 1 day before the bill (already in the bill)',tfinal:'True balance incl. credit card',billsT:'Credit card bills (view only)',billamt:'Bill amount',billsN:'Bill amounts are not counted as income or expense. They are for reference against your card spending only.',cmon:'Month charged',older:'Earlier statements still owed: {n} (see the table by month charged)',cchg:'Charged',cpd:'Paid off',cbf:'Brought fwd',cfwd:'Card balance brought forward',cplus:'+ Card spending this month',cminus:'− Card payments this month',tall:'All',allcards:'All cards',lscash:'Cash / transfer spending',billT:'Latest bill balance / due date',billN:'Only the latest statement of each card is used. The amount you record is treated as the current balance, so older statements are not added up. Payments recorded after that entry are deducted. Set the statement day and due day of each card to calculate due dates.',cfgT:'Billing cycle settings per card',cfgS:'Statement day',cfgD:'Due day',bSt:'Statement',bDue:'Due',bAmt:'Owed',bStat:'Status',sUnb:'Not billed yet',sBill:'Billed',sOver:'Overdue',sToday:'Due today',sSoon:'In {n} days',sOk:'Pending',nextDue:'Next due',overdueT:'Overdue',noOwe:'No card balance owed',needName:'Name the card to set its billing cycle'}};
+var XD={th:{cur:'สกุลเงิน',conv:'ยอดทั้งหมดแปลงเป็นบาทตามอัตราแลกเปลี่ยนของวันที่บันทึก',rate:'อัตราแลกเปลี่ยน (บาท ต่อ 1 {c})',loading:'กำลังดึงอัตราแลกเปลี่ยน...',ok:'อัตราของวันที่ {d} (แก้ไขได้)',fail:'ดึงอัตราอัตโนมัติไม่ได้ กรุณากรอกอัตราเอง',need:'กรุณากรอกอัตราแลกเปลี่ยน',theme:'สลับธีมมืด/สว่าง',edit:'แก้ไข',editT:'แก้ไขรายการ',saveE:'บันทึกการแก้ไข',cancel:'ยกเลิก',hint:'ปัดรายการไปทางซ้ายเพื่อแก้ไขหรือลบ',payc:'ชำระบัตร',payby:'จ่ายด้วย',cash:'เงินสด / โอน',card:'บัตรเครดิต','true':'คงเหลือจริง (รวมบัตรเครดิต)',cashleft:'เงินสดคงเหลือ (รายรับ − จ่ายเงินสด − ชำระบัตร)',unpaid:'หัก ใช้บัตรเดือนนี้ที่ยังไม่ชำระ',cdebt:'ยอดค้างบัตรสะสม ณ สิ้นเดือน',whichcard:'บัตรใบไหน',newcard:'ชื่อบัตรใหม่ เช่น KBank',addcard:'+ เพิ่มบัตรใหม่',card0:'ไม่ระบุบัตร',cardsT:'ยอดค้างชำระบัตรเครดิต แยกตามเดือนที่รูด',cardsN:'ยอดชำระนับตามเดือนที่บันทึกการชำระ แต่ละเดือนแสดงแยกกัน ไม่รวมเป็นก้อนเดียว',ccol:'บัตร',cuse:'ใช้เดือนนี้',cpay:'ชำระเดือนนี้',cowe:'ค้างชำระ',ctot:'รวม',billc:'บิลบัตร',slipBtn:'สแกนสลิป (เลือกรูป / ถ่ายรูป)',slipRead:'กำลังอ่านสลิป',slipLoad:'กำลังโหลดตัวอ่านข้อความ (ครั้งแรกอาจใช้เวลาสักครู่)...',slipOk:'อ่านสลิปแล้ว กรุณาตรวจสอบข้อมูลก่อนกดบันทึก',slipNoAmt:'อ่านจำนวนเงินจากสลิปไม่เจอ กรุณากรอกเอง',slipFail:'อ่านสลิปอัตโนมัติไม่ได้ (ต้องออนไลน์ และต้องอัปโหลดไฟล์ตัวอ่านขึ้นเว็บของคุณครบ) กรุณากรอกเอง',slipRaw:'ดูข้อความที่อ่านได้จากสลิป',slipTo:'โอนให้ ',bpre:'ใช้บัตรก่อนวันบิล',bdiff:'ส่วนต่าง',tbal:'คงเหลือจริง (รายรับ − รายจ่ายทั้งหมด)',tbill:'− ยอดบิลบัตรเดือนนี้',tpre:'+ ใช้บัตรก่อนวันบิลออก 1 วัน (อยู่ในบิลแล้ว)',tfinal:'คงเหลือจริงรวมบัตรเครดิต',billsT:'บิลบัตรเครดิต (บันทึกไว้ดูอย่างเดียว)',billamt:'ยอดบิล',billsN:'ยอดบิลนี้ไม่นับเป็นรายรับหรือรายจ่าย ใช้ดูเทียบกับยอดที่รูดบัตรเท่านั้น',cmon:'เดือนที่รูดบัตร',older:'ยังมีบิลรอบก่อนหน้าค้างอีก {n} รอบ (ดูในตารางยอดค้างแยกตามเดือนที่รูด)',cchg:'ยอดรูด',cpd:'ชำระแล้ว',cbf:'ยกยอดมา',cfwd:'ยอดบัตรยกมาจากเดือนก่อน',cplus:'+ ใช้บัตรเดือนนี้',cminus:'− ชำระบัตรเดือนนี้',tall:'ทั้งหมด',allcards:'ทุกบัตร',lscash:'จ่ายเงินสด / โอน',billT:'ยอดค้างบิลล่าสุด / วันครบกำหนดชำระ',billN:'ใช้เฉพาะยอดบัตรของรอบบิลล่าสุดของแต่ละบัตร ถือว่ายอดที่บันทึกคือยอดค้างล่าสุดอยู่แล้ว จึงไม่รวมสะสมจากรอบเก่า และหักด้วยการชำระที่บันทึกหลังรายการล่าสุดนั้น ตั้งวันตัดรอบและวันครบกำหนดของแต่ละบัตรเพื่อให้คำนวณวันครบกำหนดได้',cfgT:'ตั้งค่ารอบบิลแต่ละบัตร',cfgS:'ตัดรอบวันที่',cfgD:'ครบกำหนดวันที่',bSt:'ตัดรอบ',bDue:'ครบกำหนด',bAmt:'ค้างชำระ',bStat:'สถานะ',sUnb:'ยังไม่ออกบิล',sBill:'ออกบิลแล้ว',sOver:'เกินกำหนด',sToday:'ครบกำหนดวันนี้',sSoon:'อีก {n} วัน',sOk:'รอชำระ',nextDue:'ครบกำหนดถัดไป',overdueT:'เกินกำหนดแล้ว',noOwe:'ไม่มียอดค้างชำระ',needName:'ระบุชื่อบัตรเพื่อตั้งค่ารอบบิล'},en:{cur:'Currency',conv:'All totals are converted to Thai baht at the exchange rate of each entry date',rate:'Exchange rate (THB per 1 {c})',loading:'Fetching exchange rate...',ok:'Rate on {d} (editable)',fail:'Could not fetch the rate. Please enter it manually.',need:'Please enter the exchange rate',theme:'Switch dark / light theme',edit:'Edit',editT:'Edit entry',saveE:'Save changes',cancel:'Cancel',hint:'Swipe an entry left to edit or delete',payc:'Pay card',payby:'Paid by',cash:'Cash / transfer',card:'Credit card','true':'True balance (incl. credit card)',cashleft:'Cash left (income − cash spending − card payments)',unpaid:'Less: card spending not yet paid this month',cdebt:'Card balance owed at month end',whichcard:'Which card',newcard:'New card name, e.g. KBank',addcard:'+ Add new card',card0:'Unspecified card',cardsT:'Credit card balance owed, by month charged',cardsN:'Payments are counted in the month they were recorded. Each month is shown separately.',ccol:'Card',cuse:'Spent this month',cpay:'Paid this month',cowe:'Owed',ctot:'Total',billc:'Card bill',slipBtn:'Scan slip (choose photo / take photo)',slipRead:'Reading slip',slipLoad:'Loading text reader (may take a moment the first time)...',slipOk:'Slip read. Please check the details before saving.',slipNoAmt:'Could not find the amount on the slip. Please enter it manually.',slipFail:'Could not read the slip automatically (needs internet, and the reader files must be uploaded to your website). Please enter it manually.',slipRaw:'Show text read from the slip',slipTo:'Transfer to ',bpre:'Card spending before bill',bdiff:'Difference',tbal:'True balance (income − all expenses)',tbill:'− Card bill this month',tpre:'+ Card spending up to 1 day before the bill (already in the bill)',tfinal:'True balance incl. credit card',billsT:'Credit card bills (view only)',billamt:'Bill amount',billsN:'Bill amounts are not counted as income or expense. They are for reference against your card spending only.',cmon:'Month charged',older:'Earlier statements still owed: {n} (see the table by month charged)',cchg:'Charged',cpd:'Paid off',cbf:'Brought fwd',cfwd:'Card balance brought forward',cplus:'+ Card spending this month',cminus:'− Card payments this month',tall:'All',allcards:'All cards',lscash:'Cash / transfer spending',billT:'Latest bill balance / due date',billN:'Only the latest statement of each card is used. The amount you record is treated as the current balance, so older statements are not added up. Payments recorded after that entry are deducted. Set the statement day and due day of each card to calculate due dates.',cfgT:'Billing cycle settings per card',cfgS:'Statement day',cfgD:'Due day',bSt:'Statement',bDue:'Due',bAmt:'Owed',bStat:'Status',sUnb:'Not billed yet',sBill:'Billed',sOver:'Overdue',sToday:'Due today',sSoon:'In {n} days',sOk:'Pending',nextDue:'Next due',overdueT:'Overdue',noOwe:'No card balance owed',needName:'Name the card to set its billing cycle'}};
 function XL(k){return XD[lang][k]}
 function L(k){return I[lang][k]}
 function cn(c){return I[lang].cats[c]||c}
@@ -422,7 +427,7 @@ function trueBk(t){
 function billsHtml(b){
   if(!b.length)return '';
   var rows=billAdj().rows.map(function(r){return '<tr><td>'+esc(r.n||XL('card0'))+'</td><td>'+dayTxt(+r.date.slice(8),+r.date.slice(5,7)-1)+'</td><td>'+money(r.bill)+'</td><td>'+money(r.pre)+'</td><td><b>'+sm(r.diff)+'</b></td></tr>'}).join('');
-  return '<h2>'+XL('billsT')+'</h2><div class="wrap"><table class="tb"><thead><tr><th>'+XL('ccol')+'</th><th>'+L('date')+'</th><th>'+XL('billamt')+'</th><th>'+XL('bpre')+'</th><th>'+XL('bdiff')+'</th></tr></thead><tbody>'+rows+'</tbody></table></div><p class="rm">'+XL('billsN')+'</p>';
+  return '<details class="fold"'+(billsOpen?' open':'')+'><summary>'+XL('billsT')+'</summary><div class="wrap"><table class="tb"><thead><tr><th>'+XL('ccol')+'</th><th>'+L('date')+'</th><th>'+XL('billamt')+'</th><th>'+XL('bpre')+'</th><th>'+XL('bdiff')+'</th></tr></thead><tbody>'+rows+'</tbody></table></div><p class="rm">'+XL('billsN')+'</p></details>';
 }
 function yn(y){return lang==='th'?+y+543:+y}
 function yr(y){return lang==='th'?'พ.ศ. '+yn(y):''+y}
@@ -562,7 +567,7 @@ var slipBusy=false;
 var MON={'มกราคม':1,'กุมภาพันธ์':2,'มีนาคม':3,'เมษายน':4,'พฤษภาคม':5,'มิถุนายน':6,'กรกฎาคม':7,'สิงหาคม':8,'กันยายน':9,'ตุลาคม':10,'พฤศจิกายน':11,'ธันวาคม':12,'มค':1,'กพ':2,'มีค':3,'เมย':4,'พค':5,'มิย':6,'กค':7,'สค':8,'กย':9,'ตค':10,'พย':11,'ธค':12,'jan':1,'feb':2,'mar':3,'apr':4,'may':5,'jun':6,'jul':7,'aug':8,'sep':9,'oct':10,'nov':11,'dec':12};
 var MK=Object.keys(MON).sort(function(a,b){return b.length-a.length}).join('|');
 function parseSlip(raw){
-  var t=raw.replace(/([\u0E00-\u0E7F])[ \t]+(?=[\u0E00-\u0E7F])/g,'$1').replace(/[ \t]+/g,' ');
+  var t0=raw.replace(/\u0E4D\u0E32/g,'\u0E33').replace(/[\u0E50-\u0E59]/g,function(c){return String(c.charCodeAt(0)-0x0E50)}).replace(/[ \t]+/g,' ');var t=t0.replace(/([\u0E00-\u0E7F]) (?=[\u0E00-\u0E7F])/g,'$1');
   var out={amt:0,date:'',name:''},m,v;
   m=/(?:จำนวนเงิน|จำนวน|Amount)[^0-9]{0,30}(\d[\d,]*(?:\.\d{1,2})?)/i.exec(t);
   if(m){v=parseFloat(m[1].replace(/,/g,''));if(v>0)out.amt=v}
@@ -581,25 +586,29 @@ function parseSlip(raw){
       out.date=y2+'-'+pad(+m[2])+'-'+pad(+m[1]);
     }
   }
-  m=/(?:ไปยัง|ผู้รับ|ชื่อบัญชีผู้รับ|\bTo\b)\s*[:：]?\s*([^\n]{2,40})/i.exec(t);
+  m=/(?:ไปยัง|ผู้รับ|ชื่อบัญชีผู้รับ|\bTo\b)\s*[:：]?\s*([^\n]{2,40})/i.exec(t0);
   if(m){var nm=m[1].trim();if(!/^[\dxX\-\s]+$/.test(nm))out.name=nm}
   return out;
 }
+var tessLocal=false,billsOpen=false;
+function loadScript(src){
+  return new Promise(function(ok,no){
+    var sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=no;
+    setTimeout(no,25000);document.head.appendChild(sc);
+  });
+}
 function loadTess(){
   if(window.Tesseract)return Promise.resolve(window.Tesseract);
-  return new Promise(function(ok,no){
-    var sc=document.createElement('script');
-    sc.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
-    sc.onload=function(){window.Tesseract?ok(window.Tesseract):no()};sc.onerror=no;
-    setTimeout(no,25000);
-    document.head.appendChild(sc);
-  });
+  var base=new URL('./',location.href).href;
+  return loadScript(base+'tesseract.min.js').then(function(){tessLocal=true;return window.Tesseract},function(){
+    return loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js').then(function(){tessLocal=false;return window.Tesseract});
+  }).then(function(T){if(!T)throw new Error('Tesseract not loaded');return T});
 }
 function prepImage(blob){
   return new Promise(function(ok,no){
     var u=URL.createObjectURL(blob),im=new Image();
     im.onload=function(){
-      var r=Math.min(1,1800/Math.max(im.width,im.height)),c=document.createElement('canvas');
+      var mx=Math.max(im.width,im.height),r=mx<1000?Math.min(2,1000/mx):Math.min(1,1800/mx),c=document.createElement('canvas');
       c.width=Math.round(im.width*r);c.height=Math.round(im.height*r);
       c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c);
     };
@@ -616,21 +625,26 @@ function applySlip(r){
   editId=null;formMode();loadRate();rprev();
   $('f').scrollIntoView({behavior:'smooth',block:'center'});
 }
+function showRaw(t){$('slipTxt').textContent=t||'(empty)';$('slipDet').hidden=false}
 function scanSlip(blob){
   if(slipBusy)return;slipBusy=true;
-  var msg=$('slipMsg'),worker=null;msg.textContent=XL('slipLoad');
+  var msg=$('slipMsg'),worker=null;msg.textContent=XL('slipLoad');$('slipDet').hidden=true;
   loadTess().then(function(T){
     return prepImage(blob).catch(function(){return blob}).then(function(img){
-      return T.createWorker('tha+eng',1,{logger:function(m){if(m.status==='recognizing text')msg.textContent=XL('slipRead')+' '+Math.round((m.progress||0)*100)+'%'}})
-        .then(function(w){worker=w;return w.recognize(img)});
+      var opt={logger:function(m){var pc=Math.round((m.progress||0)*100);msg.textContent=(m.status==='recognizing text'?XL('slipRead'):XL('slipLoad'))+' '+pc+'%'}};
+      if(tessLocal){var b=new URL('./',location.href).href;opt.workerPath=b+'worker.min.js';opt.corePath=b;opt.langPath=b}
+      return T.createWorker('tha+eng',1,opt).then(function(w){worker=w;return w.recognize(img)});
     });
   }).then(function(res){
-    var r=parseSlip((res&&res.data&&res.data.text)||'');
-    applySlip(r);msg.textContent=r.amt>0?XL('slipOk'):XL('slipNoAmt');
-  }).catch(function(){msg.textContent=XL('slipFail')}).then(function(){
-    slipBusy=false;if(worker){try{worker.terminate()}catch(e){}}
+    var raw=(res&&res.data&&res.data.text)||'',r=parseSlip(raw);
+    applySlip(r);msg.textContent=r.amt>0?XL('slipOk'):XL('slipNoAmt');showRaw(raw);
+  }).catch(function(e){
+    msg.textContent=XL('slipFail');showRaw('ERROR: '+((e&&e.message)||e));
+  }).then(function(){
+    slipBusy=false;if(worker){try{worker.terminate()}catch(x){}}
   });
 }
+$('cardsec').addEventListener('toggle',function(e){if(e.target.classList&&e.target.classList.contains('fold'))billsOpen=e.target.open},true);
 $('slipBtn').onclick=function(){$('slipFile').click()};
 $('slipFile').onchange=function(){var f=this.files&&this.files[0];if(f)scanSlip(f);this.value=''};
 function applyLang(){
@@ -645,7 +659,7 @@ function applyLang(){
   $('prev').setAttribute('aria-label',L('prev'));$('next').setAttribute('aria-label',L('next'));
   $('selM').setAttribute('aria-label',L('mon'));$('selY').setAttribute('aria-label',L('yr'));
   formMode();
-  $('tE').textContent=L('exp');$('tI').textContent=L('inc');$('tP').textContent=XL('payc');$('tB').textContent=XL('billc');$('slipBtn').textContent=XL('slipBtn');
+  $('tE').textContent=L('exp');$('tI').textContent=L('inc');$('tP').textContent=XL('payc');$('tB').textContent=XL('billc');$('slipBtn').textContent=XL('slipBtn');$('slipSum').textContent=XL('slipRaw');
   document.querySelector('label[for=fp]').textContent=XL('payby');$('fp').options[0].textContent=XL('cash');$('fp').options[1].textContent=XL('card');
   document.querySelector('label[for=fk]').textContent=XL('whichcard');$('fkn').placeholder=XL('newcard');fillCards($('fk').value);
   document.querySelector('label[for=fd]').textContent=L('date');

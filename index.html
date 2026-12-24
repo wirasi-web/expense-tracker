@@ -569,29 +569,55 @@ var slipBusy=false;
 var MON={'มกราคม':1,'กุมภาพันธ์':2,'มีนาคม':3,'เมษายน':4,'พฤษภาคม':5,'มิถุนายน':6,'กรกฎาคม':7,'สิงหาคม':8,'กันยายน':9,'ตุลาคม':10,'พฤศจิกายน':11,'ธันวาคม':12,'มค':1,'กพ':2,'มีค':3,'เมย':4,'พค':5,'มิย':6,'กค':7,'สค':8,'กย':9,'ตค':10,'พย':11,'ธค':12,'jan':1,'feb':2,'mar':3,'apr':4,'may':5,'jun':6,'jul':7,'aug':8,'sep':9,'oct':10,'nov':11,'dec':12};
 var MK=Object.keys(MON).sort(function(a,b){return b.length-a.length}).join('|');
 function parseSlip(raw){
-  var t0=raw.replace(/\u0E4D\u0E32/g,'\u0E33').replace(/[\u0E50-\u0E59]/g,function(c){return String(c.charCodeAt(0)-0x0E50)}).replace(/[ \t]+/g,' ').replace(/(\d) ?([.,]) ?(?=\d)/g,'$1$2').replace(/(\d),(\d{2})(?![\d,.])/g,'$1.$2');var t=t0.replace(/([\u0E00-\u0E7F]) (?=[\u0E00-\u0E7F])/g,'$1');
-  var out={amt:0,date:'',name:''},m,v;
-  m=/(?:จำนวนเงิน|จำนวน|Amount)[^0-9]{0,30}(\d[\d,]*(?:\.\d{1,2})?)/i.exec(t);
-  if(m){v=parseFloat(m[1].replace(/,/g,''));if(v>0)out.amt=v}
-  if(!out.amt){m=/(\d[\d,]*\.\d{2})\s*(?:บาท|THB|฿)/i.exec(t);if(m){v=parseFloat(m[1].replace(/,/g,''));if(v>0)out.amt=v}}
-  if(!out.amt){var all=t.match(/\d[\d,]*\.\d{2}/g)||[];all.forEach(function(x){v=parseFloat(x.replace(/,/g,''));if(v>out.amt)out.amt=v})}
+  var t0=raw.replace(/\u0E4D\u0E32/g,'\u0E33').replace(/[\u0E50-\u0E59]/g,function(c){return String(c.charCodeAt(0)-0x0E50)}).replace(/[ \t]+/g,' ');
+  var t=t0.replace(/([\u0E00-\u0E7F]) (?=[\u0E00-\u0E7F])/g,'$1');
+  var out={amt:0,as:0,date:'',ds:0,name:''},m;
+  /* จำนวนเงิน: ให้คะแนนแต่ละตัวเลขที่พบ แล้วเลือกตัวที่น่าเชื่อที่สุด */
+  var n=t.replace(/(\d) ?([.,]) ?(?=\d{2}(?![\d:])|\d{3}[.,])/g,'$1$2').replace(/(\d),(\d{2})(?![\d:,.])/g,'$1.$2');
+  function offer(str,score){var v=parseFloat(str.replace(/,/g,''));if(v>0&&v<1e8&&score>out.as){out.amt=v;out.as=score}}
+  var CUR='(?:บาท|THB|฿|un\\b|uw\\b)',DEC='(\\d[\\d,]*\\.\\d{2})(?!\\d)',KEY='(?:ยอดชำระ|ยอดเงิน|ยอดโอน|จำนวนเงิน|จำนวน|Amount|Total)';
+  function scan(src,score){var re=new RegExp(src,'gi'),x;while((x=re.exec(n)))offer(x[1],score)}
+  scan(KEY+'[^0-9]{0,30}'+DEC+' ?'+CUR,6);
+  scan(DEC+' ?'+CUR,5);
+  scan(KEY+'[^0-9]{0,30}'+DEC,4);
+  scan(KEY+'[^0-9]{0,30}(\\d[\\d,]*) ?'+CUR,3);
+  scan('(?:^|[^\\d.,])'+DEC,2);
+  scan('(?:^|[^\\d.,:])(\\d[\\d,]*) ?(?:บาท|THB)',1);
+  /* วันที่: เลือกวันที่ทำรายการ (มีเวลาต่อท้าย) ไม่ใช่วันงวดหรือวันอื่น */
   var d=t.replace(/\./g,'').replace(/([\u0E00-\u0E7F]) (?=[\u0E00-\u0E7F])/g,'$1');
-  m=new RegExp('(\\d{1,2})\\s*('+MK+')[a-z]*\\s*(\\d{4}|\\d{2})','i').exec(d);
-  if(m){
+  var limit=new Date(Date.now()+2*864e5);
+  function offerDate(y,mo,day,at,len){
+    if(!(mo>=1&&mo<=12&&day>=1&&day<=31&&y>=2000&&y<=2100))return;
+    var score=2,after=d.slice(at+len,at+len+14),before=d.slice(Math.max(0,at-24),at);
+    if(/^\s*[,\-–]?\s*\d{1,2}\s?[:]\s?\d{2}/.test(after))score=4;
+    if(/ทำรายการ/.test(before))score=4;
+    if(/งวด|ครบกำหนด/.test(before))score=1;
+    if(new Date(y,mo-1,day)>limit)score=1;
+    if(score>out.ds){out.date=y+'-'+pad(mo)+'-'+pad(day);out.ds=score}
+  }
+  var re=new RegExp('(\\d{1,2})\\s*('+MK+')[a-z]*\\s*(\\d{4}|\\d{2})','gi');
+  while((m=re.exec(d))){
     var mo=MON[m[2].toLowerCase()]||MON[m[2]],thai=/[\u0E00-\u0E7F]/.test(m[2]),yy=+m[3];
     if(m[3].length===4)yy=yy>2400?yy-543:yy;else yy=thai?2500+yy-543:2000+yy;
-    if(mo&&+m[1]>=1&&+m[1]<=31)out.date=yy+'-'+pad(mo)+'-'+pad(+m[1]);
-  }else{
-    m=/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4}|\d{2})/.exec(d);
-    if(m&&+m[2]>=1&&+m[2]<=12&&+m[1]>=1&&+m[1]<=31){
-      var y2=+m[3];if(m[3].length===4)y2=y2>2400?y2-543:y2;else y2=y2>=40?2500+y2-543:2000+y2;
-      out.date=y2+'-'+pad(+m[2])+'-'+pad(+m[1]);
-    }
+    offerDate(yy,mo,+m[1],m.index,m[0].length);
   }
-  m=/(?:ไปยัง|ผู้รับ|ชื่อบัญชีผู้รับ|\bTo\b)\s*[:：]?\s*([^\n]{2,40})/i.exec(t0);
+  var re2=/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4}|\d{2})(?!\d)/g;
+  while((m=re2.exec(d))){
+    var y2=+m[3];if(m[3].length===4)y2=y2>2400?y2-543:y2;else y2=y2>=40?2500+y2-543:2000+y2;
+    offerDate(y2,+m[2],+m[1],m.index,m[0].length);
+  }
+  m=/(?:ไปยัง|ผู้รับ|ชื่อบัญชีผู้รับ|ชำระเงินให้|\bTo\b)\s*[:：]?\s*([^\n]{2,40})/i.exec(t0.replace(/ช ำ|ชำ /g,'ชำ'));
   if(m){var nm=m[1].trim();if(!/^[\dxX\-\s]+$/.test(nm))out.name=nm}
   return out;
 }
+function mergeSlip(a,b){
+  if(b.as>a.as){a.amt=b.amt;a.as=b.as}
+  if(b.ds>a.ds){a.date=b.date;a.ds=b.ds}
+  if(!a.name)a.name=b.name;
+  return a;
+}
+/* อ่านหลายรอบด้วยภาพที่เตรียมต่างกัน: เต็มภาพ, เฉพาะช่วงยอดเงิน (ตัวเลขใหญ่), ขาวดำตัดลายพื้นหลัง */
+var PASSES=[{w:1400},{w:900,band:[0.2,0.46]},{w:900,th:165},{w:700}];
 var tessLocal=false,billsOpen=false,cardsOpen=false;
 function loadScript(src){
   return new Promise(function(ok,no){
@@ -606,20 +632,21 @@ function loadTess(){
     return loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js').then(function(){tessLocal=false;return window.Tesseract});
   }).then(function(T){if(!T)throw new Error('Tesseract not loaded');return T});
 }
-function prepImage(blob,enh){
+function prepImage(blob,opt){
   return new Promise(function(ok,no){
     var u=URL.createObjectURL(blob),im=new Image();
-    im.onload=function(){
-      var r=Math.min(2,1400/im.width,3200/im.height),c=document.createElement('canvas');
-      c.width=Math.round(im.width*r);c.height=Math.round(im.height*r);
-      var g=c.getContext('2d');g.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);
-      if(enh){
+    im.onload=function(){try{
+      var r=Math.min(2,opt.w/im.width,3200/im.height),b=opt.band||[0,1],sy=Math.round(im.height*b[0]),sh=Math.round(im.height*(b[1]-b[0]));
+      var c=document.createElement('canvas');c.width=Math.round(im.width*r);c.height=Math.round(sh*r);
+      var g=c.getContext('2d');g.imageSmoothingQuality='high';g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);
+      g.drawImage(im,0,sy,im.width,sh,0,0,c.width,c.height);URL.revokeObjectURL(u);
+      if(opt.th){
         var px=g.getImageData(0,0,c.width,c.height),a=px.data;
-        for(var i=0;i<a.length;i+=4){var y=0.3*a[i]+0.59*a[i+1]+0.11*a[i+2];y=Math.max(0,Math.min(255,(y-128)*1.6+128));a[i]=a[i+1]=a[i+2]=y}
+        for(var i=0;i<a.length;i+=4){var y=0.3*a[i]+0.59*a[i+1]+0.11*a[i+2]>opt.th?255:0;a[i]=a[i+1]=a[i+2]=y}
         g.putImageData(px,0,0);
       }
       ok(c);
-    };
+    }catch(e){no(e)}};
     im.onerror=function(){URL.revokeObjectURL(u);no()};
     im.src=u;
   });
@@ -640,17 +667,19 @@ function scanSlip(blob){
   if(slipBusy)return;slipBusy=true;
   var msg=$('slipMsg'),worker=null;msg.textContent=XL('slipLoad');$('slipDet').hidden=true;
   loadTess().then(function(T){
-    return prepImage(blob).catch(function(){return blob}).then(function(img){
-      var opt={logger:function(m){var pc=Math.round((m.progress||0)*100);msg.textContent=(m.status==='recognizing text'?XL('slipRead'):XL('slipLoad'))+' '+pc+'%'}};
-      if(tessLocal){var b=new URL('./',location.href).href;opt.workerPath=b+'worker.min.js';opt.corePath=b;opt.langPath=b}
-      return T.createWorker('tha+eng',1,opt).then(function(w){worker=w;return w.recognize(img)}).then(function(res){
-        var raw=(res&&res.data&&res.data.text)||'',r=parseSlip(raw);
-        if(r.amt>0&&r.date)return {raw:raw,r:r};
-        return prepImage(blob,true).then(function(img2){return worker.recognize(img2)}).then(function(res2){
-          var raw2=(res2&&res2.data&&res2.data.text)||'',r2=parseSlip(raw2);
-          return {raw:raw+'\n---\n'+raw2,r:{amt:r.amt||r2.amt,date:r.date||r2.date,name:r.name||r2.name}};
-        }).catch(function(){return {raw:raw,r:r}});
-      });
+    var opt={logger:function(m){var pc=Math.round((m.progress||0)*100);msg.textContent=(m.status==='recognizing text'?XL('slipRead'):XL('slipLoad'))+' '+pc+'%'}};
+    if(tessLocal){var b=new URL('./',location.href).href;opt.workerPath=b+'worker.min.js';opt.corePath=b;opt.langPath=b}
+    return T.createWorker('tha+eng',1,opt).then(function(w){
+      worker=w;
+      var best={amt:0,as:0,date:'',ds:0,name:''},raws=[];
+      function pass(i){
+        if(i>=PASSES.length||(best.as>=3&&best.ds>=4))return {raw:raws.join('\n---\n'),r:best};
+        return prepImage(blob,PASSES[i]).catch(function(){return blob}).then(function(img){return worker.recognize(img)}).then(function(res){
+          var raw=(res&&res.data&&res.data.text)||'';raws.push(raw);mergeSlip(best,parseSlip(raw));
+          return pass(i+1);
+        });
+      }
+      return pass(0);
     });
   }).then(function(res){
     var r=res.r;
